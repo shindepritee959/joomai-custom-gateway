@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Connect your Joomla site{% endblock %}
+{% block content %}
+<div class="auth-card">
+
+  <!-- input -->
+  <div id="state-input">
+    <div class="auth-section-header">
+      <div class="auth-icon-wrap">&#128279;</div>
+      <div>
+        <div class="auth-title">Connect your Joomla site</div>
+        <div class="auth-sub">Enter the address of the Joomla site you want to connect.</div>
+      </div>
+    </div>
+    <form class="auth-form" id="wayf-form">
+      <div class="auth-field">
+        <label class="auth-label" for="site">Site URL</label>
+        <input class="auth-input" id="site" type="url" inputmode="url"
+               placeholder="https://example.com" autocomplete="url" autofocus>
+      </div>
+      <div class="auth-error" id="err" style="display:none"></div>
+      <div class="auth-actions">
+        <button class="auth-btn auth-btn--primary" id="go" type="submit">Continue</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- checking -->
+  <div id="state-checking" class="auth-center" style="display:none">
+    <div class="auth-spinner"></div>
+    <div class="auth-hint">Checking your site&hellip;</div>
+  </div>
+
+  <!-- plugin missing / incompatible -->
+  <div id="state-install" style="display:none">
+    <div class="auth-section-header">
+      <div class="auth-status-icon auth-status-icon--red">!</div>
+      <div>
+        <div class="auth-title" id="install-title">Plugin not found</div>
+        <div class="auth-sub" id="install-sub">The miniOrange Secure MCP Server plugin isn&rsquo;t installed or active on this site.</div>
+      </div>
+    </div>
+    <div class="auth-perms">
+      <div class="auth-perms__label">To connect</div>
+      <ul class="auth-perms__list">
+        <li class="auth-perm-item"><span class="auth-perm-check">1</span> Install &amp; activate the miniOrange Secure MCP Server plugin.</li>
+        <li class="auth-perm-item"><span class="auth-perm-check">2</span> Return here and re-check.</li>
+      </ul>
+    </div>
+    <div class="auth-actions">
+      <a class="auth-btn auth-btn--primary" id="install-link" target="_blank" rel="noopener noreferrer">Get the plugin</a>
+      <button class="auth-btn auth-btn--ghost" id="recheck" type="button">Re-check</button>
+    </div>
+  </div>
+
+  <!-- ready -->
+  <div id="state-ready" class="auth-center" style="display:none">
+    <div class="auth-spinner"></div>
+    <div class="auth-hint">Plugin detected. Redirecting to sign in&hellip;</div>
+  </div>
+
+</div>
+
+<script>
+  const SESSION_ID = {{ session_id|tojson }};
+  const INSTALL_URL = {{ install_url|tojson }};
+
+  const STATES = ["input", "checking", "install", "ready"];
+  const el = (id) => document.getElementById(id);
+  const show = (s) => STATES.forEach((x) => (el("state-" + x).style.display = x === s ? "" : "none"));
+  const showError = (msg) => { const e = el("err"); e.textContent = msg; e.style.display = "block"; };
+
+  const MESSAGES = {
+    not_wordpress: "This doesn't look like a Joomla site with the miniOrange Secure MCP Server plugin.",
+    not_magento: "This doesn't look like a Joomla site with the miniOrange Secure MCP Server plugin.",
+    not_joomla: "This doesn't look like a Joomla site with the miniOrange Secure MCP Server plugin.",
+    unreachable: "We couldn't reach this site. Check the URL and that it's publicly accessible.",
+    blocked: "This site URL is not allowed.",
+  };
+
+  el("install-link").href = INSTALL_URL;
+
+  let lastUrl = "";
+
+  async function check(url) {
+    lastUrl = url;
+    show("checking");
+    try {
+      const r = await fetch("preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ site_url: url }),
+      });
+      const d = await r.json();
+      if (d.status === "ready") {
+        show("ready");
+        window.location.href =
+          "authorize/continue?session_id=" + encodeURIComponent(SESSION_ID) +
+          "&site_url=" + encodeURIComponent(d.site_url);
+      } else if (d.status === "plugin_missing" || d.status === "incompatible") {
+        if (d.status === "incompatible") {
+          el("install-title").textContent = "Plugin needs updating";
+          el("install-sub").textContent = "The plugin on this site is out of date. Update it, then re-check.";
+        }
+        show("install");
+      } else {
+        show("input");
+        showError(MESSAGES[d.status] || "Something went wrong. Please try again.");
+      }
+    } catch (e) {
+      show("input");
+      showError("Something went wrong. Please try again.");
+    }
+  }
+
+  el("wayf-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const url = el("site").value.trim();
+    if (!url) { showError("Please enter a site URL."); return; }
+    el("err").style.display = "none";
+    check(url);
+  });
+  el("recheck").addEventListener("click", () => check(lastUrl));
+</script>
+{% endblock %}

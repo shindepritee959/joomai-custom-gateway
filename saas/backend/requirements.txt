@@ -1,0 +1,24 @@
+fastapi==0.115.5
+python-multipart==0.0.20      # OAuth /token form parsing
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+pydantic-settings==2.7.0
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+
+# Redis
+redis[hiredis]==5.2.1
+
+# Outbound HTTP (broker -> WordPress)
+httpx==0.28.1
+
+# Token-at-rest (Fernet)
+cryptography==44.0.3
+
+# Server-rendered consent/WAYF pages
+jinja2==3.1.4
+
+# Logging
+structlog==24.4.0

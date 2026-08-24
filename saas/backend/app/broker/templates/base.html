@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ product_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/broker.css">
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-topbar">
+      <div class="auth-topbar__brand">
+        <img class="auth-topbar__logo" src="/static/miniorange-logo.svg" alt="miniOrange">
+        <span class="auth-topbar__name">miniOrange</span>
+        <span class="auth-topbar__sep"></span>
+        <span class="auth-topbar__product">{{ product_name }}</span>
+      </div>
+    </div>
+    {% block content %}{% endblock %}
+    <div class="auth-tagline">Secure MCP connectivity for Joomla</div>
+  </div>
+</body>
+</html>
